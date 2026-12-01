@@ -1,0 +1,131 @@
+EVALUATION OF INTERACTIVE AGENTS  /  NeurIPS 2026
+
+PageGuide
+
+Browser extension to assist users in navigating a webpage
+
+and locating information
+
+Tin Nguyen¹  ·  Thang T. Truong¹  ·  Runtao Zhou²  ·  Trung Bui
+
+Chirag Agarwal²  ·  Anh Totti Nguyen¹
+
+¹ Auburn University     ² University of Virginia
+
+Make AI answers verifiable on the page.
+
+Clickable citations connect claims and actions to visible text or visual evidence.
+
+1
+
+See the evidence where you browse
+
+Paper Fig. 1. A: agents answer with no on-page evidence. B: PageGuide anchors
+
+each claim to the page; click a citation, the page scrolls to the span, you verify.
+
+PageGuide Terminal  /pg
+
+$ /pg find Nevado Mismi on the
+   Amazon River Wikipedia page
+
+Nevado Mismi is the Amazon’s most
+distant source: a peak in the
+Peruvian Andes. [1]
+
+Amazon River
+
+A study found the most distant source
+
+to be the
+
+Nevado Mismi
+
+drainage
+
+in the Peruvian Andes …
+
+The cited words are highlighted on the page itself.
+
+TRY IT: PAGEGUIDE TERMINAL SKILL
+
+npx skills add tinxai/pageguide_terminal -g
+
+Works with Claude Code, Codex, OpenCode, Pi.
+
+Evidence stays on your machine.
+
+2
+
+How it works
+
+Index the page
+
+DOM IDs + geometry
+
+Route intent
+
+Find or Guide
+
+Ground the output
+
+Text or screenshot region
+
+Render evidence
+
+Highlights + citations
+
+3
+
+Evaluate human verification
+
+92 participants · within-subject study
+
+Eight tasks per participant, comparing evidence
+highlights and references on vs. off.
+
+Find / Guide  ×  text / visual evidence
+Correct and incorrect answers counterbalanced.
+
+Measures: verification accuracy, time,
+interaction effort, and user perceptions.
+
+Scope: student sample in a controlled lab.
+Highlights do not persist across page visits;
+time savings vary by task and answer correctness.
+
+Grounding improves verification
+
+ACCURACY
+
+MEAN TIME
+
+65% → 77%
+
+73s → 67s
+
++12 percentage points
+
+6 seconds faster
+
+Verification accuracy by mode
+
+Find
+
+53% → 62%
+
++9 pp
+
+Guide
+
+76% → 88%
+
++12 pp
+
+Overall effects: p < .01; mixed-effects models.
+
+Evaluate whether people can verify an agent.
+
+Paper + code: pageguide.github.io
+
+arXiv:2604.23772v5  ·  Contact: ttn0011@auburn.edu
