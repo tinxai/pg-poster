@@ -20,7 +20,7 @@ The official NeurIPS 2026 poster instructions specify 61 × 85 cm portrait for w
 
 Open the PPTX in PowerPoint and edit its native elements. The PDF was generated from the matching SVG; edits to the PPTX do not automatically update it. After editing in PowerPoint, export a new PDF and retain the custom slide dimensions. The SVG can also be edited independently.
 
-Section 1 now uses the real Figure 1 and Find/Guide example images from pageguide.github.io, plus a screenshot of the PageGuide Terminal demo (pageguide.github.io/pageguide), all stored in assets/. The header includes the Auburn University and University of Virginia logos from the PageGuide project's assets, retaining their original colors and proportions. The logos are embedded in all poster formats and are separately selectable pictures in PowerPoint.
+The layout follows the lab's SketchVLM (EMNLP 2026) poster: centered title, shaded section bars, numbered method steps, results bars, and QR codes. It uses Figures 1 and 2 and the Find example from the PageGuide project (the Find image has its blank top bar cropped), the Auburn tower logo taken from the SketchVLM PPTX, the University of Virginia logo, and QR codes for the arXiv paper, project page, and Terminal demo.
 
 To rebuild the original files:
 

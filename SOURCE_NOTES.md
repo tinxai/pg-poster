@@ -35,7 +35,7 @@ Tin Nguyen, Thang T. Truong, Runtao Zhou, Trung Bui, Chirag Agarwal, and Anh Tot
 | Find and Guide behavior | Sections 3.1, 3.4, 3.5 |
 | Page-element index and intent routing | Sections 3.2–3.3 |
 | Text and annotated screenshot evidence | Section 3.5 |
-| River and parking examples | Figures 1–2; redrawn and labeled as schematics |
+| River, parking, and Rec Center examples | Paper figures and project-page images in `assets/` |
 | 92 participants, eight tasks, within-subject comparison | Section 5.2, Figure 4 |
 | Highlights/references enabled vs. disabled | Section 5.2 |
 | Overall verification accuracy: 65% to 77% | Section 5.3, Figure 5 |
@@ -53,7 +53,7 @@ Tin Nguyen, Thang T. Truong, Runtao Zhou, Trung Bui, Chirag Agarwal, and Anh Tot
 - The six-second reduction is calculated from displayed rounded overall times. The paper's fitted time effect is 5.6 seconds.
 - The overall significance statement does not imply significance for each mode or evidence subgroup.
 - The paper's reported subgroup verification times do not reconcile straightforwardly with the overall times. The poster uses the repeated overall results in the abstract and Figure 5 and omits subgroup time comparisons. Raw data would be needed to resolve the discrepancy.
-- The visual examples are explanatory diagrams, not a recreation of the original screenshots.
+- The visual examples are paper figures and project-page images, not redrawn schematics.
 - The poster avoids claiming the interface eliminates hallucinations or guarantees faithful evidence.
 
 ## File checks

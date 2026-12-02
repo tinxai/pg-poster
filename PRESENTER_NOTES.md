@@ -7,7 +7,7 @@
 ## Two-minute walkthrough
 
 1. **Point to the headline.** “The problem is the gap between receiving an answer and checking its evidence. Users may have to scan a dense webpage or reconstruct what the agent did.”
-2. **Point to Find.** “For a question about a page, Find returns citations that reveal the supporting text or visual evidence. In this schematic, the stream name in the answer points to the supporting passage.”
+2. **Point to Find.** “For a question about a page, Find returns citations that reveal the supporting text or visual evidence. In this example, the stream name in the answer points to the supporting passage.”
 3. **Point to Guide.** “For a task that needs navigation, Guide proposes one step at a time and captures supporting evidence. On a map, an element ID alone cannot describe the spatial relationship. Annotated screenshot regions can show the hall, the parking lot, and the route.”
 4. **Point to the pipeline.** “We index page elements with IDs and geometry, route the request to Find or Guide, ground the output in text or screenshot evidence, and render the evidence through highlights and citations. Guide reads the updated page state after confirmed actions.”
 5. **Point to the study.** “Each participant completed eight tasks across grounding on or off, Find or Guide, and text or visual evidence. Correct and incorrect responses were counterbalanced. We measured whether people could verify agent outputs, along with time, interaction effort, and perceptions.”
@@ -41,4 +41,4 @@ It adds a human-centered evaluation question: can people locate the supporting e
 
 ## Delivery tips
 
-Start with the problem and ask visitors to imagine checking an answer on a long webpage. Spend most of the conversation on the two examples and the study comparison. Keep technical details for follow-up questions. Say “12 percentage points,” rather than “12 percent.” Keep a live demo ready if you have one; the poster diagrams are labeled schematics rather than product screenshots.
+Start with the problem and ask visitors to imagine checking an answer on a long webpage. Spend most of the conversation on the two examples and the study comparison. Keep technical details for follow-up questions. Say “12 percentage points,” rather than “12 percent.” Keep a live demo ready if you have one; the poster figures are illustrations from the paper and project page.

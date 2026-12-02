@@ -1,173 +1,163 @@
 from pathlib import Path
-import math, html, base64
+import html, base64, re
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR
-from pptx.enum.text import MSO_ANCHOR
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import PP_ALIGN
 from PIL import Image, ImageFont
 ROOT=Path(__file__).resolve().parents[1]
 W,H=1220,1700
-INK='#152F37'; TEAL='#007F78'; ORANGE='#C45820'; MUTED='#52666B'; PALE='#EAF4F1'; LINE='#CCDAD7'; BG='#FAFCFA'; GREY='#AAB9BD'
+# Palette follows the lab's SketchVLM poster.
+NAVY='#0C2340'; INK='#1F2933'; MUTED='#5F6B7A'; WHITE='#FFFFFF'; BLUE='#3E7BE6'; ORANGE='#B8702A'; RED='#C8372D'
+HBLUE='#DDE8FB'; HGREEN='#E2F0D9'; HORANGE='#F4B183'; GREY='#C9D1DB'; TRACK='#EEF0F3'; GREEN='#1E9C4B'; ROW='#EEF4FD'
 prs=Presentation(); prs.slide_width=Inches(61/2.54); prs.slide_height=Inches(85/2.54)
-slide=prs.slides.add_slide(prs.slide_layouts[6]); svg=[]; texts=[]; bounds=[]
+slide=prs.slides.add_slide(prs.slide_layouts[6]); svg=[]; texts=[]; boxes=[]
 S=prs.slide_width/W
 
-def color(c): return RGBColor.from_string(c.strip('#'))
-def rect(x,y,w,h,fill=BG,stroke=None,r=0,sw=1):
- svg.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}" stroke="{stroke or "none"}" stroke-width="{sw}"/>')
- shape=slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE if r else MSO_SHAPE.RECTANGLE,int(x*S),int(y*S),int(w*S),int(h*S))
- shape.fill.solid(); shape.fill.fore_color.rgb=color(fill)
- if stroke: shape.line.color.rgb=color(stroke); shape.line.width=Pt(sw*S/12700)
- else: shape.line.fill.background()
- if r:
-  try: shape.adjustments[0]=min(.15,r/min(w,h))
-  except: pass
- return shape
+def rgb(c): return RGBColor.from_string(c.strip('#'))
+def rect(x,y,w,h,fill,stroke=None,r=0,sw=1,kind=None):
+    if kind is None: kind=MSO_SHAPE.ROUNDED_RECTANGLE if r else MSO_SHAPE.RECTANGLE
+    if kind==MSO_SHAPE.OVAL:
+        svg.append(f'<ellipse cx="{x+w/2}" cy="{y+h/2}" rx="{w/2}" ry="{h/2}" fill="{fill}"/>')
+    else:
+        svg.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}" stroke="{stroke or "none"}" stroke-width="{sw}"/>')
+    s=slide.shapes.add_shape(kind,int(x*S),int(y*S),int(w*S),int(h*S))
+    s.shadow.inherit=False
+    s.fill.solid(); s.fill.fore_color.rgb=rgb(fill)
+    if stroke: s.line.color.rgb=rgb(stroke); s.line.width=int(sw*S)
+    else: s.line.fill.background()
+    if r and kind==MSO_SHAPE.ROUNDED_RECTANGLE: s.adjustments[0]=min(.5,r/min(w,h))
 
-def line(x1,y1,x2,y2,c=LINE,sw=2):
- svg.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{c}" stroke-width="{sw}"/>')
- shape=slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT,int(x1*S),int(y1*S),int(x2*S),int(y2*S)); shape.line.color.rgb=color(c); shape.line.width=Pt(sw*S/12700)
+def font(size,bold): return ImageFont.truetype('Arial Bold.ttf' if bold else 'Arial.ttf',round(size*10))
 
-def arrow(x1,y1,x2,y2,c=TEAL,sw=3):
- line(x1,y1,x2,y2,c,sw)
- a=math.atan2(y2-y1,x2-x1)
- for off in [-.55,.55]:line(x2,y2,x2-12*math.cos(a+off),y2-12*math.sin(a+off),c,sw)
+def text(x,y,t,size=18,c=INK,bold=False,width=500,lh=1.27,link=None,center=False):
+    """Editable text; **double asterisks** mark bold spans. Fails if a line overflows."""
+    rows=[[(p,bold or i%2==1) for i,p in enumerate(line.split('**')) if p] for line in t.split('\n')]
+    texts.append(t.replace('**',''))
+    h=len(rows)*size*lh+4
+    boxes.append((x,y,width,h,t))
+    out=[]
+    for n,row in enumerate(rows):
+        tw=sum(font(size,b).getlength(p)/10 for p,b in row)
+        if tw>width: raise ValueError(f'Text too wide ({tw:.0f}>{width}): {t.split(chr(10))[n]}')
+        sx=x+(width-tw)/2 if center else x
+        spans=''.join(f'<tspan font-weight="{700 if b else 400}">{html.escape(p)}</tspan>' for p,b in row)
+        out.append(f'<text xml:space="preserve" x="{sx:.1f}" y="{y+size*.94+n*size*lh:.1f}" fill="{c}" font-family="Arial" font-size="{size}">{spans}</text>')
+    s=''.join(out)
+    svg.append(f'<a href="{html.escape(link)}">{s}</a>' if link else s)
+    tf=slide.shapes.add_textbox(int(x*S),int(y*S),int(width*S),int(h*S)).text_frame
+    tf.word_wrap=False; tf.margin_left=tf.margin_right=tf.margin_top=tf.margin_bottom=0
+    for n,row in enumerate(rows):
+        p=tf.paragraphs[0] if n==0 else tf.add_paragraph()
+        p.line_spacing=Pt(size*lh*S/12700)
+        if center: p.alignment=PP_ALIGN.CENTER
+        for part,b in row:
+            run=p.add_run(); run.text=part; f=run.font
+            f.name='Arial'; f.size=Pt(size*S/12700); f.bold=b; f.color.rgb=rgb(c)
+            if link: run.hyperlink.address=link
 
-def text(x,y,t,size=20,c=INK,bold=False,width=1100,lh=1.23,link=None):
- # top-aligned boxes; SVG baselines follow Arial font metrics.
- lines=t.split('\n'); texts.append(t)
- font=ImageFont.truetype('Arial Bold.ttf' if bold else 'Arial.ttf',round(size*10))
- for s in lines:
-  tw=font.getlength(s)/10
-  if tw>width+2: raise ValueError(f'Text too wide ({tw:.1f}>{width}): {s}')
- h=len(lines)*size*lh+5
- bounds.append((x,y,width,h,t))
- svgt=f'<text x="{x}" y="{y+size*.94}" fill="{c}" font-family="Arial" font-size="{size}" font-weight="{700 if bold else 400}">'
- for i,s in enumerate(lines):svgt+=f'<tspan x="{x}" dy="{size*lh if i else 0}">{html.escape(s)}</tspan>'
- svgt+='</text>'
- svg.append(f'<a href="{html.escape(link)}">{svgt}</a>' if link else svgt)
- box=slide.shapes.add_textbox(int(x*S),int(y*S),int(width*S),int(h*S));tf=box.text_frame
- tf.clear();tf.word_wrap=False;tf.margin_left=tf.margin_right=tf.margin_top=tf.margin_bottom=0
- for i,s in enumerate(lines):
-  p=tf.paragraphs[0] if i==0 else tf.add_paragraph();p.text=s;p.font.name='Arial';p.font.size=Pt(size*S/12700);p.font.bold=bold;p.font.color.rgb=color(c)
-  p.line_spacing=Pt(size*lh*S/12700);p.space_before=Pt(0);p.space_after=Pt(0)
-  if link:
-   for run in p.runs:run.hyperlink.address=link
- return box
-
-def heading(x,y,n,title,width=540):
- rect(x,y+1,32,32,TEAL,r=6);text(x+8,y+3,str(n),21,'#FFFFFF',True,width=25)
- text(x+46,y,title,28,INK,True,width=width-46)
-
-def logo(name,x,y,width):
- path=ROOT/'assets'/f'{name}_logo.png'
- with Image.open(path) as im:
-  height=width*im.height/im.width
- assert x+width<=W and y+height<=H
- data=base64.b64encode(path.read_bytes()).decode('ascii')
- svg.append(f'<image x="{x}" y="{y}" width="{width}" height="{height}" href="data:image/png;base64,{data}"/>')
- pic=slide.shapes.add_picture(str(path),int(x*S),int(y*S),width=int(width*S))
- pic.name=f'{name.upper()} university logo'
-
-rect(0,0,W,H,BG)
 def picture(name,x,y,width,alt):
- path=ROOT/'assets'/name
- with Image.open(path) as im: height=width*im.height/im.width
- assert x+width<=W and y+height<=H
- mime='image/png'
- svg.append(f'<image x="{x}" y="{y}" width="{width}" height="{height}" href="data:{mime};base64,{base64.b64encode(path.read_bytes()).decode()}"/>')
- pic=slide.shapes.add_picture(str(path),int(x*S),int(y*S),width=int(width*S)); pic.name=alt
- print(name,'bottom y =',round(y+height))
-rect(0,0,W,12,TEAL)
-text(48,35,'EVALUATION OF INTERACTIVE AGENTS  /  NeurIPS 2026',17,TEAL,True)
-text(48,70,'PageGuide',78,INK,True)
-logo('auburn',652,87,220)
-logo('uva',924,86,248)
-text(48,161,'Browser extension to assist users in navigating a webpage',27,INK,True)
-text(48,196,'and locating information',27,INK,True)
-text(48,244,'Tin Nguyen¹  ·  Thang T. Truong¹  ·  Runtao Zhou²  ·  Trung Bui',19,INK)
-text(48,272,'Chirag Agarwal²  ·  Anh Totti Nguyen¹',19,INK)
-text(48,302,'¹ Auburn University     ² University of Virginia',17,MUTED)
-# Main takeaway banner
-rect(48,340,1124,120,INK,r=12)
-text(70,357,'Make AI answers verifiable on the page.',36,'#FFFFFF',True,width=1080)
-text(70,410,'Clickable citations connect claims and actions to visible text or visual evidence.',22,'#E1EFEC',width=1080)
-# Demonstration area: Figure 1 from the paper PDF + PageGuide Terminal demo (redrawn as live text)
-heading(48,490,1,'See the evidence where you browse',1124)
-rect(48,536,704,472,'#FFFFFF',LINE,12)
-picture('paper_fig1.png',62,556,676,'Paper Figure 1')
-text(62,954,'Paper Fig. 1. A: agents answer with no on-page evidence. B: PageGuide anchors',16,MUTED,width=676)
-text(62,976,'each claim to the page; click a citation, the page scrolls to the span, you verify.',16,MUTED,width=676)
-# Terminal card (content copied from pageguide.github.io/pageguide, Find demo)
-TB='#0E131A'
-rect(772,536,400,318,TB,'#2A3441',12)
-for i,c in enumerate(['#FF5F57','#FEBC2E','#28C840']): rect(790+i*20,552,12,12,c,r=6)
-text(868,550,'PageGuide Terminal  /pg',16,'#8491A1',True,width=290,link='https://pageguide.github.io/pageguide/')
-text(790,584,'$ /pg find Nevado Mismi on the\n   Amazon River Wikipedia page',17,'#F7821E',True,width=366)
-text(790,640,'Nevado Mismi is the Amazon’s most\ndistant source: a peak in the\nPeruvian Andes. [1]',18,'#E7ECF2',True,width=366)
-rect(790,716,364,120,'#FFFFFF',r=6)
-text(806,726,'Amazon River',17,INK,True,width=200)
-text(806,752,'A study found the most distant source',16,INK,width=336)
-text(806,774,'to be the',16,INK,width=80)
-rect(884,770,126,26,'#FFDA4A','#F7821E',4,2);text(890,774,'Nevado Mismi',16,INK,True,width=116)
-text(1016,774,'drainage',16,INK,width=100)
-text(806,802,'in the Peruvian Andes …',16,INK,width=336)
+    path=ROOT/'assets'/name
+    with Image.open(path) as im: height=width*im.height/im.width
+    assert x+width<=W and y+height<=H,(name,y+height)
+    data=base64.b64encode(path.read_bytes()).decode()
+    svg.append(f'<image x="{x}" y="{y}" width="{width}" height="{height}" href="data:image/png;base64,{data}"/>')
+    slide.shapes.add_picture(str(path),int(x*S),int(y*S),width=int(width*S)).name=alt
+    return y+height
 
-text(790,858,'The cited words are highlighted on the page itself.',15,MUTED,width=380)
-# Install card
-rect(772,886,400,122,PALE,LINE,12)
-text(790,900,'TRY IT: PAGEGUIDE TERMINAL SKILL',15,TEAL,True,width=366)
-rect(790,922,364,34,TB,r=6)
-text(802,930,'npx skills add tinxai/pageguide_terminal -g',14,'#E7ECF2',True,width=344)
-text(790,966,'Works with Claude Code, Codex, OpenCode, Pi.',16,INK,width=366)
-text(790,984,'Evidence stays on your machine.',16,MUTED,width=366)
-# Method
-heading(48,1018,2,'How it works',1124)
-steps=[('Index the page','DOM IDs + geometry'),('Route intent','Find or Guide'),('Ground the output','Text or screenshot region'),('Render evidence','Highlights + citations')]
-for i,(a,b) in enumerate(steps):
- x=48+i*286
- rect(x,1066,266,82,PALE,r=8)
- text(x+14,1078,a,20,INK,True,width=244)
- text(x+14,1110,b,17,MUTED,width=244)
- if i<3:arrow(x+268,1106,x+284,1106,TEAL,2)
-# study left, results right
-heading(48,1181,3,'Evaluate human verification',556)
-text(48,1232,'92 participants · within-subject study',22,INK,True,width=548)
-text(48,1270,'Eight tasks per participant, comparing evidence\nhighlights and references on vs. off.',20,INK,width=548)
-text(48,1337,'Find / Guide  ×  text / visual evidence\nCorrect and incorrect answers counterbalanced.',20,INK,width=548)
-text(48,1404,'Measures: verification accuracy, time,\ninteraction effort, and user perceptions.',20,INK,width=548)
-text(48,1474,'Scope: student sample in a controlled lab.\nHighlights do not persist across page visits;\ntime savings vary by task and answer correctness.',17,MUTED,width=548)
-# Results full separate visual card
-rect(620,1181,552,355,'#FFFFFF',LINE,12)
-text(640,1200,'Grounding improves verification',25,INK,True,width=514)
-text(640,1241,'ACCURACY',15,MUTED,True,width=244)
-text(914,1241,'MEAN TIME',15,MUTED,True,width=230)
-text(640,1266,'65% → 77%',34,TEAL,True,width=266)
-text(914,1266,'73s → 67s',32,TEAL,True,width=240)
-text(640,1311,'+12 percentage points',18,MUTED,width=260)
-text(914,1311,'6 seconds faster',18,MUTED,width=235)
-line(640,1352,1152,1352)
-text(640,1367,'Verification accuracy by mode',18,INK,True,width=500)
-text(640,1401,'Find',18,INK,True,width=100)
-text(751,1401,'53% → 62%',22,TEAL,True,width=220)
-text(1015,1404,'+9 pp',17,MUTED,width=130)
-text(640,1440,'Guide',18,INK,True,width=100)
-text(751,1440,'76% → 88%',22,TEAL,True,width=220)
-text(1015,1443,'+12 pp',17,MUTED,width=130)
-text(640,1494,'Overall effects: p < .01; mixed-effects models.',16,MUTED,width=515)
-# Footer
-line(48,1570,1172,1570,TEAL,2)
-text(48,1590,'Evaluate whether people can verify an agent.',28,INK,True,width=1000)
-text(48,1630,'Paper + code: pageguide.github.io',21,TEAL,True,width=850,link='https://pageguide.github.io/')
-text(48,1662,'arXiv:2604.23772v5  ·  Contact: ttn0011@auburn.edu',16,MUTED,width=950,link='https://arxiv.org/abs/2604.23772')
-qr=ROOT/'assets/project-qr.png'
-if qr.exists():
- svg.append(f'<image x="1063" y="1584" width="106" height="106" href="data:image/png;base64,{base64.b64encode(qr.read_bytes()).decode()}"/>')
- slide.shapes.add_picture(str(qr),int(1063*S),int(1584*S),width=int(106*S),height=int(106*S))
-for x,y,w,h,t in bounds:
- assert x>=0 and y>=0 and x+w<=W+1 and y+h<=H+1,(x,y,w,h,t)
+def header(x,y,w,title,fill=HBLUE):
+    rect(x,y,w,38,fill); text(x+12,y+5,title,25,NAVY,True,width=w-20)
+
+def badge(x,y,n):
+    rect(x,y,28,28,ORANGE,kind=MSO_SHAPE.OVAL); text(x,y+5,str(n),16,WHITE,True,width=28,center=True)
+
+def mark(x,y):
+    rect(x,y,19,19,GREEN,r=4); text(x,y+2,'✓',14,WHITE,True,width=19,center=True)
+
+rect(0,0,W,H,WHITE)
+# ---- Title block
+picture('auburn_tower.png',30,32,138,'Auburn University logo')
+text(162,58,'1',17,INK,True,width=16)
+picture('uva_logo.png',988,78,188,'University of Virginia logo')
+text(1180,70,'2',17,INK,True,width=16)
+text(190,24,'PageGuide:',64,NAVY,True,width=790,center=True)
+rect(412,96,346,5,RED,r=2); rect(438,105,300,3,RED,r=1)
+text(190,118,'Browser Extension to Assist Users in Navigating\na Webpage and Locating Information',28,NAVY,True,width=790,lh=1.18,center=True)
+text(120,191,'Tin Nguyen¹, Thang T. Truong¹, Runtao Zhou², Trung Bui, Chirag Agarwal², Anh Totti Nguyen¹',19,INK,width=980,center=True)
+text(120,217,'¹Auburn University    ²University of Virginia',16,MUTED,width=980,center=True)
+rect(32,246,1156,3,NAVY)
+
+# ---- Left column: motivation and method
+header(32,260,452,'Why on-page evidence?')
+text(32,308,'- Web agents often answer and act with **no evidence**\n  **on the page**, so people cannot easily check them.\n- **PageGuide** links each claim and action to **visible**\n  **text or visual evidence** you can click to verify.',17,width=452,lh=1.3)
+for i,label in enumerate(['Find answers','Guide step by step','Clickable citations','Text evidence','Visual evidence','You stay in control']):
+    x=32+(i%2)*232; y=406+(i//2)*28
+    mark(x,y); text(x+27,y,label,16.5,INK,True,width=200)
+header(32,498,452,'Method')
+for i,t in enumerate(['**Index the page:** element IDs and geometry.',
+                      '**Route the intent:** Find or Guide.',
+                      '**Ground the output** in page text, or in shapes\ndrawn on a screenshot crop.',
+                      '**Render the evidence** as highlights and citations.']):
+    y=[548,584,620,672][i]
+    badge(32,y-4,i+1); text(72,y,t,16.5,width=412)
+
+# ---- Right column: Figure 1
+bottom=picture('paper_fig1.png',500,262,688,'Paper Figure 1')
+text(500,bottom+7,'**(a)** Current agents answer without on-page evidence. **(b)** PageGuide anchors each claim\nto the page: click a citation, jump to the evidence, and verify it.',15,MUTED,width=688)
+
+# ---- Examples
+header(32,712,1156,'PageGuide Examples',HORANGE)
+bottom=picture('find_example_cropped.png',32,762,1156,'Find example')
+text(32,bottom+6,'**Find.** Every entity in the answer carries a citation to the highlighted words on the Wikipedia page.',15,MUTED,width=1156)
+bottom=picture('paper_fig2.png',50,1036,672,'Paper Figure 2: Guide example')
+text(32,bottom+4,'**Guide.** Waits for confirmation, navigates, and keeps evidence for each step of the trajectory.',15,MUTED,width=712)
+header(768,1042,420,'Try it in your terminal',HORANGE)
+rect(768,1092,420,40,'#1E2433',r=6)
+text(782,1104,'npx skills add tinxai/pageguide_terminal -g',15,'#E7ECF2',True,width=398)
+text(768,1146,'**PageGuide Terminal** (/pg) brings the same idea to\ncoding agents: Claude Code, Codex, OpenCode, Pi.',16,width=420)
+text(768,1196,'Scan to read and try PageGuide',18,NAVY,True,width=420,center=True)
+for i,(qr,label,link) in enumerate([('qr_paper.png','Paper','https://arxiv.org/abs/2604.23772'),
+                                    ('qr_project.png','Project','https://pageguide.github.io/'),
+                                    ('qr_terminal.png','Terminal demo','https://pageguide.github.io/pageguide/')]):
+    x=768+i*147
+    picture(qr,x,1222,126,label+' QR code')
+    text(x,1346,label,14,NAVY,True,width=126,link=link,center=True)
+
+# ---- User study (left) and results (right)
+header(32,1370,452,'User study: can people verify?')
+text(32,1418,'**92 participants**, within-subject, **8 tasks** each.\nHighlights and references **on vs. off**.\nFind / Guide × text / visual evidence; correct and\nincorrect answers counterbalanced.',16.5,width=452,lh=1.34)
+text(32,1514,'**Measures:** verification accuracy, time, interaction\neffort, and user perceptions.',16.5,width=452)
+text(32,1564,'Student sample in a controlled lab. Time savings vary\nby task and answer correctness.',14.5,MUTED,width=452)
+
+header(500,1370,688,'Results at a glance',HGREEN)
+text(500,1416,'Human verification accuracy: grounding off vs. on',17,NAVY,True,width=560)
+rect(500,1440,688,2,NAVY)
+bx,bw=738,340
+for i,(name,off,on) in enumerate([('Overall',65,77),('Find',53,62),('Guide',76,88)]):
+    y=1449+i*46
+    if i==0: rect(500,y-3,688,44,ROW)
+    text(508,y+10,name,17,NAVY,True,width=90)
+    for j,(label,v,col) in enumerate([('Off',off,GREY),('On',on,BLUE)]):
+        yy=y+j*20
+        text(612,yy+2,'Evidence '+label.lower(),14,INK,j==1,width=118)
+        rect(bx,yy+3,bw,13,TRACK); rect(bx,yy+3,bw*v/100,13,col)
+        text(bx+bw+8,yy+2,f'{v}%',14.5,INK,j==1,width=44)
+    rect(1140-6,y+6,54,28,GREEN,r=4); text(1134,y+12,f'+{on-off}',15.5,WHITE,True,width=54,center=True)
+rect(500,1587,688,2,NAVY)
+text(500,1595,'**Mean verification time fell from 73 s to 67 s.** Gains in percentage points; overall p < .01.',14.5,width=688)
+
+# ---- Footer
+rect(32,1620,1156,3,NAVY)
+rect(32,1634,330,52,TRACK,r=6)
+text(46,1640,'NeurIPS 2026 · Atlanta',19,NAVY,True,width=310)
+text(46,1665,'Evaluation of Interactive Agents Workshop',13.5,INK,width=310)
+text(392,1642,'**Take-away:** evaluate whether people can **verify** an agent.',16,NAVY,width=470)
+text(392,1667,'Contact: ttn0011@auburn.edu',14,MUTED,width=420)
+text(888,1642,'arXiv:2604.23772',15,NAVY,True,width=300,link='https://arxiv.org/abs/2604.23772')
+text(888,1667,'pageguide.github.io',14,MUTED,width=300,link='https://pageguide.github.io/')
+for x,y,w,h,t in boxes: assert x>=0 and y>=0 and x+w<=W+8 and y+h<=H,(x,y,w,h,t)
 (ROOT/'pageguide-poster.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="610mm" height="850mm" viewBox="0 0 {W} {H}">'+''.join(svg)+'</svg>')
 prs.save(ROOT/'pageguide-poster.pptx')
 (ROOT/'source/poster-text.txt').write_text('\n\n'.join(texts))
-print('Built SVG and editable PPTX.',len(slide.shapes),'native shapes. Word count:',len(' '.join(texts).split()))
+print('Built',len(slide.shapes),'shapes')

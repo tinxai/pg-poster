@@ -1,131 +1,153 @@
-EVALUATION OF INTERACTIVE AGENTS  /  NeurIPS 2026
-
-PageGuide
-
-Browser extension to assist users in navigating a webpage
-
-and locating information
-
-Tin Nguyen¹  ·  Thang T. Truong¹  ·  Runtao Zhou²  ·  Trung Bui
-
-Chirag Agarwal²  ·  Anh Totti Nguyen¹
-
-¹ Auburn University     ² University of Virginia
-
-Make AI answers verifiable on the page.
-
-Clickable citations connect claims and actions to visible text or visual evidence.
-
 1
-
-See the evidence where you browse
-
-Paper Fig. 1. A: agents answer with no on-page evidence. B: PageGuide anchors
-
-each claim to the page; click a citation, the page scrolls to the span, you verify.
-
-PageGuide Terminal  /pg
-
-$ /pg find Nevado Mismi on the
-   Amazon River Wikipedia page
-
-Nevado Mismi is the Amazon’s most
-distant source: a peak in the
-Peruvian Andes. [1]
-
-Amazon River
-
-A study found the most distant source
-
-to be the
-
-Nevado Mismi
-
-drainage
-
-in the Peruvian Andes …
-
-The cited words are highlighted on the page itself.
-
-TRY IT: PAGEGUIDE TERMINAL SKILL
-
-npx skills add tinxai/pageguide_terminal -g
-
-Works with Claude Code, Codex, OpenCode, Pi.
-
-Evidence stays on your machine.
 
 2
 
-How it works
+PageGuide:
 
-Index the page
+Browser Extension to Assist Users in Navigating
+a Webpage and Locating Information
 
-DOM IDs + geometry
+Tin Nguyen¹, Thang T. Truong¹, Runtao Zhou², Trung Bui, Chirag Agarwal², Anh Totti Nguyen¹
 
-Route intent
+¹Auburn University    ²University of Virginia
 
-Find or Guide
+Why on-page evidence?
 
-Ground the output
+- Web agents often answer and act with no evidence
+  on the page, so people cannot easily check them.
+- PageGuide links each claim and action to visible
+  text or visual evidence you can click to verify.
 
-Text or screenshot region
+✓
 
-Render evidence
+Find answers
 
-Highlights + citations
+✓
+
+Guide step by step
+
+✓
+
+Clickable citations
+
+✓
+
+Text evidence
+
+✓
+
+Visual evidence
+
+✓
+
+You stay in control
+
+Method
+
+1
+
+Index the page: element IDs and geometry.
+
+2
+
+Route the intent: Find or Guide.
 
 3
 
-Evaluate human verification
+Ground the output in page text, or in shapes
+drawn on a screenshot crop.
 
-92 participants · within-subject study
+4
 
-Eight tasks per participant, comparing evidence
-highlights and references on vs. off.
+Render the evidence as highlights and citations.
 
-Find / Guide  ×  text / visual evidence
-Correct and incorrect answers counterbalanced.
+(a) Current agents answer without on-page evidence. (b) PageGuide anchors each claim
+to the page: click a citation, jump to the evidence, and verify it.
 
-Measures: verification accuracy, time,
-interaction effort, and user perceptions.
+PageGuide Examples
 
-Scope: student sample in a controlled lab.
-Highlights do not persist across page visits;
-time savings vary by task and answer correctness.
+Find. Every entity in the answer carries a citation to the highlighted words on the Wikipedia page.
 
-Grounding improves verification
+Guide. Waits for confirmation, navigates, and keeps evidence for each step of the trajectory.
 
-ACCURACY
+Try it in your terminal
 
-MEAN TIME
+npx skills add tinxai/pageguide_terminal -g
 
-65% → 77%
+PageGuide Terminal (/pg) brings the same idea to
+coding agents: Claude Code, Codex, OpenCode, Pi.
 
-73s → 67s
+Scan to read and try PageGuide
 
-+12 percentage points
+Paper
 
-6 seconds faster
+Project
 
-Verification accuracy by mode
+Terminal demo
+
+User study: can people verify?
+
+92 participants, within-subject, 8 tasks each.
+Highlights and references on vs. off.
+Find / Guide × text / visual evidence; correct and
+incorrect answers counterbalanced.
+
+Measures: verification accuracy, time, interaction
+effort, and user perceptions.
+
+Student sample in a controlled lab. Time savings vary
+by task and answer correctness.
+
+Results at a glance
+
+Human verification accuracy: grounding off vs. on
+
+Overall
+
+Evidence off
+
+65%
+
+Evidence on
+
+77%
+
++12
 
 Find
 
-53% → 62%
+Evidence off
 
-+9 pp
+53%
+
+Evidence on
+
+62%
+
++9
 
 Guide
 
-76% → 88%
+Evidence off
 
-+12 pp
+76%
 
-Overall effects: p < .01; mixed-effects models.
+Evidence on
 
-Evaluate whether people can verify an agent.
+88%
 
-Paper + code: pageguide.github.io
++12
 
-arXiv:2604.23772v5  ·  Contact: ttn0011@auburn.edu
+Mean verification time fell from 73 s to 67 s. Gains in percentage points; overall p < .01.
+
+NeurIPS 2026 · Atlanta
+
+Evaluation of Interactive Agents Workshop
+
+Take-away: evaluate whether people can verify an agent.
+
+Contact: ttn0011@auburn.edu
+
+arXiv:2604.23772
+
+pageguide.github.io
